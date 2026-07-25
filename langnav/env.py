@@ -12,6 +12,7 @@ Assets_dir = Path(__file__).parent.parent / "assets"
 class HuskyTerrainEnv(gymnasium.Env):
     MAX_WHEEL_VELOCITY = 10.0  # rad/s — tune this after seeing how fast it drives
     MAX_WHEEL_FORCE = 30.0  # N·m torque limit per wheel
+    CONTROL_DECIMATION =  8
     def __init__(self, render_mode: str | None = None):
         super().__init__()
         self.render_mode = render_mode
@@ -117,6 +118,7 @@ class HuskyTerrainEnv(gymnasium.Env):
         return obs, info
 
     def step(self, action):
+
 
         action = np.clip(action, -1.0, 1.0)
         target_velocities = action * self.MAX_WHEEL_VELOCITY
