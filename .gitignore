@@ -12,3 +12,5 @@ wandb/
 Plan_Mds/
 Throw_away_tests/
 DEVLOG.md
+Models/
+vecnormalize2.pkl

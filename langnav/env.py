@@ -118,22 +118,27 @@ class HuskyTerrainEnv(gymnasium.Env):
         return obs, info
 
     def step(self, action):
+        terminated, truncated, tipped, reached = False, False, False, False
 
 
-        action = np.clip(action, -1.0, 1.0)
-        target_velocities = action * self.MAX_WHEEL_VELOCITY
-        p.setJointMotorControlArray(bodyUniqueId=self.husky_id,
-                                    jointIndices=self.wheel_joints,
-                                    controlMode=p.VELOCITY_CONTROL,
-                                    targetVelocities=target_velocities.tolist(),
-                                    forces=[self.MAX_WHEEL_FORCE]*4,
-                                    physicsClientId=self.client)
+        for _ in range(self.CONTROL_DECIMATION):
+            action = np.clip(action, -1.0, 1.0)
+            target_velocities = action * self.MAX_WHEEL_VELOCITY
+            p.setJointMotorControlArray(bodyUniqueId=self.husky_id,
+                                        jointIndices=self.wheel_joints,
+                                        controlMode=p.VELOCITY_CONTROL,
+                                        targetVelocities=target_velocities.tolist(),
+                                        forces=[self.MAX_WHEEL_FORCE]*4,
+                                        physicsClientId=self.client)
 
-        p.stepSimulation(physicsClientId=self.client)
-        if self.render_mode == "human":
-            time.sleep(1.0 / 240.0)
+            p.stepSimulation(physicsClientId=self.client)
+            if self.render_mode == "human":
+                time.sleep(1.0 / 240.0)
 
-        terminated, truncated, tipped, reached = self._check_termination()
+            terminated, truncated, tipped, reached = self._check_termination()
+            if terminated or truncated:
+                break
+
         reward, reward_info = self._compute_reward(action, tipped, reached)
 
 
@@ -143,6 +148,7 @@ class HuskyTerrainEnv(gymnasium.Env):
         info = dict(reward_info)
         info["tipped"] = tipped
         info["reached"] = reached
+        info["is_success"] = reached
         return obs, reward, terminated, truncated, info
     def render(self):
         if self.render_mode == "human":
