@@ -10,8 +10,8 @@ Assets_dir = Path(__file__).parent.parent / "assets"
 
 
 class HuskyTerrainEnv(gymnasium.Env):
-    MAX_WHEEL_VELOCITY = 10.0  # rad/s — tune this after seeing how fast it drives
-    MAX_WHEEL_FORCE = 30.0  # N·m torque limit per wheel
+    MAX_WHEEL_VELOCITY = 5.0  # rad/s — tune this after seeing how fast it drives
+    MAX_WHEEL_FORCE = 15.0  # N·m torque limit per wheel
     CONTROL_DECIMATION =  8
     def __init__(self, render_mode: str | None = None):
         super().__init__()
@@ -236,7 +236,7 @@ class HuskyTerrainEnv(gymnasium.Env):
         position, orientation = p.getBasePositionAndOrientation(self.husky_id, physicsClientId=self.client)
         roll, pitch, yaw = p.getEulerFromQuaternion(orientation)
         tipped: bool
-        if (abs(roll) > np.radians(25.0)) or (abs(pitch) > np.radians(35.0)):
+        if (abs(roll) > np.radians(35.0)) or (abs(pitch) > np.radians(45.0)):
             tipped = True
         else:
             tipped = False

@@ -109,7 +109,7 @@ def calculate_metrics(records):
     ci_low = max(0.0, success_rate - 1.96 * se)
     ci_high = min(1.0, success_rate + 1.96 * se)
 
-    effs = [r["efficiency"] for r in records if r["efficiency"] is not None]
+    effs = [r["efficiency"] for r in records if r["reached"]]
     eff_mean = float(np.mean(effs)) if effs else float("nan")
     eff_sd = float(np.std(effs, ddof=1)) if len(effs) > 1 else float("nan")
 
@@ -168,7 +168,7 @@ def format_metrics(m):
     return "\n".join(lines)
 
 
-def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
+def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
                  width=960, height=720, fps=30):
     import cv2
     from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
@@ -185,7 +185,7 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
     outcomes = []
 
     for ep in range(n_episodes):
-        obs, _ = raw_env.reset(seed=2000 + ep)
+        obs, _ = raw_env.reset(seed=15000 + ep)
 
         # Read the client AFTER reset — this is where p.connect() happens
         client = raw_env.client
@@ -204,7 +204,7 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
 
             view = p.computeViewMatrixFromYawPitchRoll(
                 cameraTargetPosition=[position[0], position[1], position[2]],
-                distance=6.0, yaw=50.0, pitch=-35.0, roll=0.0,
+                distance=12.0, yaw=50.0, pitch=-35.0, roll=0.0,
                 upAxisIndex=2, physicsClientId=client)
             proj = p.computeProjectionMatrixFOV(
                 fov=60.0, aspect=width / height, nearVal=0.1, farVal=100.0,

@@ -14,5 +14,7 @@ Throw_away_tests/
 DEVLOG.md
 Models/
 vecnormalize2.pkl
-results_1
-results_2
+Results_all/results_1
+Results_all/results_2
+Results_all/results_3
+Results_all
