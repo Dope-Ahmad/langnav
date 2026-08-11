@@ -168,7 +168,7 @@ def format_metrics(m):
     return "\n".join(lines)
 
 
-def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
+def record_video(model_path, vecnorm_path, video_path, n_episodes=20,
                  width=960, height=720, fps=30):
     import cv2
     from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
