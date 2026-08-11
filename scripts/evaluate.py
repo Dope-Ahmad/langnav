@@ -168,7 +168,7 @@ def format_metrics(m):
     return "\n".join(lines)
 
 
-def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
+def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
                  width=960, height=720, fps=30):
     import cv2
     from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
@@ -180,8 +180,6 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
     out_path = Path(video_path)
     out_path.parent.mkdir(exist_ok=True, parents=True)
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-    writer = cv2.VideoWriter(str(out_path), fourcc, fps, (width, height))
-
     outcomes = []
 
     for ep in range(n_episodes):
@@ -192,6 +190,7 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
 
         done = False
         reached = tipped = False
+        writer = cv2.VideoWriter(str(out_path / f"episode_{ep:02d}.mp4"), fourcc, fps, (width, height))
 
         while not done:
             norm_obs = vec.normalize_obs(obs)
@@ -215,6 +214,7 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
                 physicsClientId=client)
 
             frame = np.reshape(np.array(rgb, dtype=np.uint8), (height, width, 4))[:, :, :3]
+
             writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
 
             if done:
@@ -223,8 +223,11 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=40,
 
         outcomes.append("REACHED" if reached else ("TIPPED" if tipped else "TIMEOUT"))
         print(f"  demo episode {ep + 1}: {outcomes[-1]}")
+        writer.release()
+        import os
+        os.rename(str(out_path / f"episode_{ep:02d}.mp4"), str(out_path / f"episode_{ep:02d}_{reached}.mp4"))
 
-    writer.release()
+
     raw_env.close()
     print(f"\nVideo saved to {out_path}\nOutcomes: {outcomes}")
     return outcomes
