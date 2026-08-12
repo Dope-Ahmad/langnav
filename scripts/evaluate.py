@@ -215,11 +215,26 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
 
             frame = np.reshape(np.array(rgb, dtype=np.uint8), (height, width, 4))[:, :, :3]
 
-            writer.write(cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+            # after building `frame`, before writer.write()
+            bgr = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
 
+            dist = np.linalg.norm(np.array(raw_env.goal_position) - np.array(position[:2]))
+            cv2.putText(bgr, f"Episode {ep}  |  dist to goal: {dist:.2f} m",
+                        (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
             if done:
                 reached = bool(info.get("reached", False))
                 tipped = bool(info.get("tipped", False))
+
+            if done:
+                label = "GOAL REACHED" if reached else ("TIPPED OVER" if tipped else "TIMEOUT")
+                color = (0, 255, 0) if reached else (0, 0, 255)
+                # hold the final frame for ~1.5s so the result is readable
+                cv2.putText(bgr, label, (20, 90), cv2.FONT_HERSHEY_SIMPLEX, 1.4, color, 3)
+                for _ in range(int(fps * 1.5)):
+                    writer.write(bgr)
+
+            writer.write(bgr)
+
 
         outcomes.append("REACHED" if reached else ("TIPPED" if tipped else "TIMEOUT"))
         print(f"  demo episode {ep + 1}: {outcomes[-1]}")
