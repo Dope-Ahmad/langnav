@@ -100,6 +100,44 @@ class HuskyTerrainEnv(gymnasium.Env):
                                    baseOrientation=p.getQuaternionFromEuler([0,0,0]),
                                    physicsClientId=self.client)
 
+        if self.render_mode == "human":
+            gx, gy = float(self.goal_position[0]), float(self.goal_position[1])
+            hit = p.rayTest([gx, gy, 20.0], [gx, gy, -20.0],
+                            physicsClientId=self.client)[0]
+            gz = hit[3][2] if hit[0] != -1 else 0.0
+
+            # Vertical green post marking the goal — real geometry, so getCameraImage sees it
+            post_visual = p.createVisualShape(
+                shapeType=p.GEOM_CYLINDER,
+                radius=0.08,
+                length=2.0,
+                rgbaColor=[0.0, 1.0, 0.0, 1.0],
+                physicsClientId=self.client,
+            )
+            p.createMultiBody(
+                baseMass=0,
+                baseCollisionShapeIndex=-1,  # -1 = NO collision shape
+                baseVisualShapeIndex=post_visual,
+                basePosition=[gx, gy, gz + 1.0],  # +1.0 puts the 2m cylinder's centre 1m up
+                physicsClientId=self.client,
+            )
+
+            # Flat disc showing the 0.5 m arrival threshold
+            disc_visual = p.createVisualShape(
+                shapeType=p.GEOM_CYLINDER,
+                radius=0.5,
+                length=0.02,
+                rgbaColor=[0.0, 1.0, 0.0, 0.35],  # translucent
+                physicsClientId=self.client,
+            )
+            p.createMultiBody(
+                baseMass=0,
+                baseCollisionShapeIndex=-1,
+                baseVisualShapeIndex=disc_visual,
+                basePosition=[gx, gy, gz + 0.02],
+                physicsClientId=self.client,
+            )
+
         # Configure a wide-angle overview camera shot
         p.resetDebugVisualizerCamera(
             cameraDistance=10.0,  # Distance in meters from the target point (higher = more zoomed out)
