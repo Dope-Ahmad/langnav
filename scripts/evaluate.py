@@ -333,7 +333,7 @@ def main():
 
     if args.video:
         print("\nRecording demo video (GUI mode)...")
-        record_video(args.model, args.vecnorm, RESULTS_DIR / "demo.mp4")
+        record_video(args.model, args.vecnorm, RESULTS_DIR)
 
 
 if __name__ == "__main__":
