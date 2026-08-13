@@ -168,7 +168,7 @@ def format_metrics(m):
     return "\n".join(lines)
 
 
-def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
+def record_video(model_path, vecnorm_path, video_path, n_episodes=50,
                  width=960, height=720, fps=30):
     import cv2
     from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
@@ -183,7 +183,7 @@ def record_video(model_path, vecnorm_path, video_path, n_episodes=4,
     outcomes = []
 
     for ep in range(n_episodes):
-        obs, _ = raw_env.reset(seed=15000 + ep)
+        obs, _ = raw_env.reset(seed=700000 + ep)
 
         # Read the client AFTER reset — this is where p.connect() happens
         client = raw_env.client
