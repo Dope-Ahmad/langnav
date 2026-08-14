@@ -49,6 +49,7 @@ def evaluation(model, enviroment, num_episodes = 100, seed_offset = 0, verbose =
         shortest_distance = float(np.linalg.norm(goal_vector - inital_position))
         previous_position = inital_position.copy()
         path_distance = 0.0
+        path_points = [inital_position.copy()]
         acc_reward = 0.0
         steps = 0
 
@@ -62,7 +63,9 @@ def evaluation(model, enviroment, num_episodes = 100, seed_offset = 0, verbose =
             steps += 1
 
             current_position = _robot_position(enviroment)
+            path_points.append(current_position.copy())
             path_distance += float(np.linalg.norm(current_position - previous_position))
+
             previous_position = current_position
 
             finished = bool(status[0])
@@ -84,7 +87,9 @@ def evaluation(model, enviroment, num_episodes = 100, seed_offset = 0, verbose =
                         "raw_reward": acc_reward,
                         "straight_dist": shortest_distance,
                         "path_dist": path_distance,
-                        "efficiency": efficency})
+                        "efficiency": efficency,
+                        "path": [pt.tolist() for pt in path_points],
+                        "goal": goal_vector.tolist()})
 
         if verbose and (episode + 1) % 10 == 0:
             so_far = sum(r["reached"] for r in metrics) / len(metrics)
@@ -300,6 +305,29 @@ def plot_efficiency_hist(records, out_path):
     plt.close(fig)
     print(f"Saved {out_path}")
 
+def plot_episode_path(record, out_path):
+    import matplotlib; matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    path = np.array(record["path"])
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.plot(path[:, 0], path[:, 1], linewidth=1.5, label="Path", zorder=3)
+    ax.scatter(*path[0],  marker="o", s=120, facecolors="none",
+               edgecolors="green", linewidths=2, label="Start", zorder=4)
+    ax.scatter(*path[-1], marker="s", s=100, color="red",
+               label="Final pose", zorder=4)
+    ax.scatter(*record["goal"], marker="X", s=200, color="purple",
+               label="Goal waypoint", zorder=5)
+
+    outcome = ("REACHED" if record["reached"]
+               else "TIPPED" if record["tipped"] else "TIMEOUT")
+    ax.set_title(f"Episode {record['episode']} — {outcome}  "
+                 f"(efficiency {record['efficiency']:.1%})"
+                 if record["reached"] else
+                 f"Episode {record['episode']} — {outcome}")
+    ax.set_xlabel("X (m)"); ax.set_ylabel("Y (m)")
+    ax.set_aspect("equal"); ax.grid(alpha=0.3); ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(out_path, dpi=200); plt.close(fig)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="./checkpoints/best/best_model.zip",

@@ -11,7 +11,7 @@ Assets_dir = Path(__file__).parent.parent / "assets"
 
 class HuskyTerrainEnv(gymnasium.Env):
     MAX_WHEEL_VELOCITY = 9.0  # rad/s — tune this after seeing how fast it drives
-    MAX_WHEEL_FORCE = 30.0  # N·m torque limit per wheel
+    MAX_WHEEL_FORCE = 10.0  # N·m torque limit per wheel
     CONTROL_DECIMATION =  8
     def __init__(self, render_mode: str | None = None):
         super().__init__()
@@ -99,6 +99,22 @@ class HuskyTerrainEnv(gymnasium.Env):
                                    basePosition=[0, 0, z_coordinate + 0.3],
                                    baseOrientation=p.getQuaternionFromEuler([0,0,0]),
                                    physicsClientId=self.client)
+
+        PHANTOM_LINKS = {"base_footprint", "imu_link", "top_plate_link",
+                         "user_rail_link", "front_bumper_link", "rear_bumper_link"}
+
+        for i in range(p.getNumJoints(self.husky_id, physicsClientId=self.client)):
+            info = p.getJointInfo(self.husky_id, i, physicsClientId=self.client)
+            link_name = info[12].decode("utf-8")  # index 12 = linkName
+            if link_name in PHANTOM_LINKS:
+                p.changeDynamics(self.husky_id, i,
+                                 mass=0.01,
+                                 localInertiaDiagonal=[1e-4, 1e-4, 1e-4],
+                                 physicsClientId=self.client)
+        total = p.getDynamicsInfo(self.husky_id, -1, physicsClientId=self.client)[0]
+        for i in range(p.getNumJoints(self.husky_id, physicsClientId=self.client)):
+            total += p.getDynamicsInfo(self.husky_id, i, physicsClientId=self.client)[0]
+        print(f"total mass: {total:.2f} kg")  # should land near the real A200 spec, not ~6 kg over
 
         if self.render_mode == "human":
             gx, gy = float(self.goal_position[0]), float(self.goal_position[1])
@@ -274,7 +290,7 @@ class HuskyTerrainEnv(gymnasium.Env):
         position, orientation = p.getBasePositionAndOrientation(self.husky_id, physicsClientId=self.client)
         roll, pitch, yaw = p.getEulerFromQuaternion(orientation)
         tipped: bool
-        if (abs(roll) > np.radians(85.0)) or (abs(pitch) > np.radians(85.0)):
+        if (abs(roll) > np.radians(40.0)) or (abs(pitch) > np.radians(40.0)):
             tipped = True
         else:
             tipped = False
