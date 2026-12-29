@@ -26,33 +26,32 @@ flowchart LR
 
 **Observation (37):** linear and angular velocity, orientation quaternion, wheel contacts, goal position in the robot frame, distance to goal, a 4 x 4 height patch around the robot, and the previous action.
 
-**Action (4):** one target speed per wheel, scaled to ±10 rad/s.
+**Action (4):** one target speed per wheel, scaled to ±9 rad/s, with a 10 N·m torque limit. Placeholder masses in the PyBullet Husky model are overridden.
 
 **Reward:** progress toward the goal, a small survival bonus, penalties for roll, pitch and sudden action changes, +2 for reaching the goal and -5 for tipping over.
 
-**Episode end:** within 0.5 m of the goal (success), roll above 25° or pitch above 35° (tipped), or 1000 steps (timeout).
+**Episode end:** within 0.5 m of the goal (success), roll or pitch above 40° (tipped), or 2000 steps (timeout).
 
 **Training:** 2 million timesteps, 8 parallel environments, observation and reward normalization, seed 42.
 
 ## Results
 
-100 episodes, deterministic policy, random goals, using the settings in this repository:
+400 episodes, deterministic policy, random goals ([full table](results/metrics.md)):
 
 | Metric | Value |
 |---|---|
-| Success rate | **66%** (95% CI about 57% to 75%) |
-| Tip-over rate | 34% |
-| Timeout rate | 0% |
-| Path efficiency, successful episodes | about 50% |
+| Success rate | **81.5%** (95% CI 77.7% to 85.3%) |
+| Tip-over rate | 14.8% (59 of 400) |
+| Timeout rate | 3.8% (15 of 400) |
+| Path efficiency, successful episodes | 45.0% ± 10.7% |
 
-**Sensitivity to the success criteria.** In a separate 400-episode run with the tip-over limit raised to about 85° and the step limit doubled, success was 89.8%. That run changes what counts as failure, so it is not comparable with the 66% above, and those settings are not in this repository.
+![Path efficiency of successful episodes](results/efficiency_hist.png)
 
 ## Limitations
 
 - Training and evaluation use the same terrain patch, so there is no held-out terrain.
 - Results come from one training seed.
-- The PyBullet Husky model includes links with placeholder mass, which makes the simulated robot heavier than it should be.
-- The wheel torque limit (30 N·m) is high enough to lift the front wheels in Mars gravity.
+- The committed training curve predates the robot mass and torque corrections. Retraining on the corrected robot is still to be done.
 
 ## Setup
 
@@ -78,7 +77,7 @@ Evaluate the best checkpoint. Trained weights are not included, so train first:
 python scripts/evaluate.py --n-episodes 100 --plots
 ```
 
-Add `--video` to record a demo. Results are written to `results/`.
+Add `--video` to record one video per episode. Results are written to `results/`.
 
 ## Project layout
 
@@ -91,7 +90,7 @@ assets/               terrain mesh
 
 ## Next steps
 
-1. Correct the robot's mass and torque limit, then retrain.
+1. Retrain on the corrected robot.
 2. Evaluate over several seeds and on unseen terrain.
 3. Add CLIP terrain labels, then the language planner.
 
